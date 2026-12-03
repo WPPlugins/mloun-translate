@@ -235,7 +235,7 @@ class MLOUNTR_Menu {
 				var msg   = document.getElementById( 'mt-menu-msg' );
 
 				if ( ! boxes.length ) {
-					msg.textContent = '请先勾选语言';
+					msg.textContent = '<?php echo esc_js( __( 'Select at least one language first', 'mloun-translate' ) ); ?>';
 					return;
 				}
 
@@ -248,7 +248,7 @@ class MLOUNTR_Menu {
 				} );
 
 				btn.disabled = true;
-				msg.textContent = '添加中…';
+				msg.textContent = '<?php echo esc_js( __( 'Adding…', 'mloun-translate' ) ); ?>';
 
 				fetch( window.ajaxurl, {
 					method: 'POST',
@@ -263,10 +263,10 @@ class MLOUNTR_Menu {
 						return;
 					}
 					btn.disabled = false;
-					msg.textContent = ( res && res.data && res.data.message ) || '添加失败';
+					msg.textContent = ( res && res.data && res.data.message ) || '<?php echo esc_js( __( 'Add failed', 'mloun-translate' ) ); ?>';
 				} ).catch( function () {
 					btn.disabled = false;
-					msg.textContent = '请求失败，请刷新页面重试';
+					msg.textContent = '<?php echo esc_js( __( 'Request failed — please refresh the page and try again', 'mloun-translate' ) ); ?>';
 				} );
 			} );
 		} )();

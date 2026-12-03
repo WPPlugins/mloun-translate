@@ -20,6 +20,20 @@
 	var ATTR_TARGETS = [ 'alt', 'placeholder', 'title' ];
 
 	var DATA = null;
+	/* ------------------------------------------------------------ i18n */
+	function T( key ) {
+		var i18n = ( DATA && DATA.i18n ) || {};
+		return Object.prototype.hasOwnProperty.call( i18n, key ) ? i18n[ key ] : key;
+	}
+	function Ts( key ) {
+		var s = T( key );
+		var args = Array.prototype.slice.call( arguments, 1 );
+		s = s.replace( /%(\d+)\$[ds]/g, function ( m, n ) { return args[ n - 1 ]; } );
+		var seq = 0;
+		s = s.replace( /%[ds]/g, function () { return args[ seq++ ]; } );
+		return s;
+	}
+
 	var root = null;
 	var state = {
 		bySource: new Map(),
@@ -606,7 +620,7 @@ function toast( msg, kind ) {
 			var head = document.createElement( 'div' );
 			head.className = 'mt-img-rowhead';
 			head.innerHTML = '<span class="mt-field-lang">' + lg.name + ' · ' + lg.code + '</span>' +
-				'<span class="mt-img-state">' + ( localized ? '✓ 已设置' : '未设置' ) + '</span>';
+				'<span class="mt-img-state">' + ( localized ? T('setDone') : T('setTodo') ) + '</span>';
 
 			var thumb = document.createElement( 'div' );
 			thumb.className = 'mt-img-thumb' + ( localized ? ' is-swapped' : '' );
@@ -621,12 +635,12 @@ function toast( msg, kind ) {
 			var pick = document.createElement( 'button' );
 			pick.type = 'button';
 			pick.className = 'mt-btn mt-btn-primary';
-			pick.textContent = '选择图片';
+			pick.textContent = T('chooseImage');
 
 			var reset = document.createElement( 'button' );
 			reset.type = 'button';
 			reset.className = 'mt-btn';
-			reset.textContent = '恢复原图';
+			reset.textContent = T('restoreImage');
 			reset.disabled = ! localized;
 
 			pick.addEventListener( 'click', function () {
@@ -687,7 +701,7 @@ function toast( msg, kind ) {
 				}
 				var st = row.querySelector( '.mt-img-state' );
 				if ( st ) {
-					st.textContent = url ? '✓ 已设置' : '未设置';
+					st.textContent = url ? T('setDone') : T('setTodo');
 					st.classList.toggle( 'is-on', !! url );
 				}
 			}
@@ -704,9 +718,9 @@ function toast( msg, kind ) {
 					el.classList.remove( 'mt-img-swapped' );
 				}
 			}
-			toast( '图片已更新', 'ok' );
+			toast( T('imageUpdated'), 'ok' );
 		} ).catch( function ( e ) {
-			toast( '保存失败：' + e.message, 'err' );
+			toast( Ts('saveFailed', e.message), 'err' );
 		} );
 	}
 
@@ -782,7 +796,7 @@ function toast( msg, kind ) {
 	}
 
 	function loadPicker( search ) {
-		pickerMsg( '加载中…' );
+		pickerMsg( T('loading') );
 		var sep = DATA.mediaUrl.indexOf( '?' ) > -1 ? '&' : '?';
 		var url = DATA.mediaUrl + sep + 'media_type=image&per_page=30&orderby=date&order=desc&search=' + encodeURIComponent( search || '' );
 
@@ -794,7 +808,7 @@ function toast( msg, kind ) {
 		} ).then( function ( items ) {
 			var grid = document.getElementById( 'mt-picker-grid' );
 			if ( ! Array.isArray( items ) || ! items.length ) {
-				pickerMsg( '没有找到图片' );
+				pickerMsg( T('noImages') );
 				return;
 			}
 			grid.innerHTML = '';
@@ -817,12 +831,12 @@ function toast( msg, kind ) {
 				grid.appendChild( b );
 			} );
 		} ).catch( function () {
-			pickerMsg( '加载失败，请刷新页面', true );
+			pickerMsg( T('loadFailed'), true );
 		} );
 	}
 
 	function uploadPicker( file ) {
-		pickerMsg( '上传中…' );
+		pickerMsg( T('uploading') );
 		fetch( DATA.mediaUrl, {
 			method: 'POST',
 			credentials: 'same-origin',
@@ -841,10 +855,10 @@ function toast( msg, kind ) {
 				}
 				closePicker();
 			} else {
-				pickerMsg( ( att && att.message ) || '上传失败', true );
+				pickerMsg( ( att && att.message ) || T('uploadFailed'), true );
 			}
 		} ).catch( function () {
-			pickerMsg( '上传失败', true );
+			pickerMsg( T('uploadFailed'), true );
 		} );
 	}
 
@@ -868,7 +882,7 @@ function toast( msg, kind ) {
 		}
 		panel.hidden = false;
 		document.getElementById( 'mt-seo-ctx' ).textContent = location.pathname;
-		document.getElementById( 'mt-seo-fields' ).innerHTML = '<p class="mt-seo-hint">加载中…</p>';
+		document.getElementById( 'mt-seo-fields' ).innerHTML = '<p class="mt-seo-hint">' + T('loading') + '</p>';
 
 		fetch( DATA.restUrl + 'seo?path=' + encodeURIComponent( location.pathname ), {
 			credentials: 'same-origin',
@@ -876,7 +890,7 @@ function toast( msg, kind ) {
 		} ).then( function ( r ) {
 			return r.json();
 		} ).then( renderSeo ).catch( function () {
-			document.getElementById( 'mt-seo-fields' ).innerHTML = '<p class="mt-seo-hint">加载失败，请刷新页面</p>';
+			document.getElementById( 'mt-seo-fields' ).innerHTML = '<p class="mt-seo-hint">' + T('loadFailed') + '</p>';
 		} );
 	}
 
@@ -891,9 +905,9 @@ function toast( msg, kind ) {
 			var src = document.createElement( 'div' );
 			src.className = 'mt-seo-src';
 			src.innerHTML =
-				'<div class="mt-seo-src-l">源语言（' + seoEsc( DATA.defaultLang || 'en' ) + '）</div>' +
-				'<div class="mt-seo-src-row"><b>标题</b>' + seoEsc( sourceTitle || '—' ) + '</div>' +
-				'<div class="mt-seo-src-row"><b>描述</b>' + seoEsc( sourceDesc || '—' ) + '</div>';
+				'<div class="mt-seo-src-l">' + Ts('sourceLang', seoEsc( DATA.defaultLang || 'en' )) + '</div>' +
+				'<div class="mt-seo-src-row"><b>' + T('seoTitle') + '</b>' + seoEsc( sourceTitle || '—' ) + '</div>' +
+				'<div class="mt-seo-src-row"><b>' + T('seoDesc') + '</b>' + seoEsc( sourceDesc || '—' ) + '</div>';
 			box.appendChild( src );
 		}
 
@@ -918,7 +932,7 @@ function toast( msg, kind ) {
 			row.innerHTML =
 				'<div class="mt-seo-head"><span class="mt-seo-name">' + seoEsc( names[ code ] || code ) + '</span>' +
 				'<span class="mt-seo-code">' + seoEsc( code ) + '</span>' +
-				'<button type="button" class="mt-seo-auto" data-lang="' + seoEsc( code ) + '">机器翻译</button></div>' +
+				'<button type="button" class="mt-seo-auto" data-lang="' + seoEsc( code ) + '">' + T('machineTranslate') + '</button></div>' +
 				'<input type="text" class="mt-seo-title" data-lang="' + seoEsc( code ) + '" maxlength="70" value="' +
 				seoEsc( item.title ) + '" placeholder="' + seoEsc( sourceTitle ) + '" />' +
 				'<textarea class="mt-seo-desc" data-lang="' + seoEsc( code ) + '" rows="3" maxlength="220" placeholder="meta description…">' +
@@ -958,7 +972,7 @@ function toast( msg, kind ) {
 	function autoSeo( btn ) {
 		var lang = btn.getAttribute( 'data-lang' );
 		btn.disabled = true;
-		btn.textContent = '翻译中…';
+		btn.textContent = T('translating');
 
 		fetch( DATA.restUrl + 'seo-auto', {
 			method: 'POST',
@@ -974,10 +988,10 @@ function toast( msg, kind ) {
 			} );
 		} ).then( function ( res ) {
 			btn.disabled = false;
-			btn.textContent = '机器翻译';
+			btn.textContent = T('machineTranslate');
 
 			if ( ! res.ok ) {
-				toast( ( res.body && res.body.message ) || '翻译失败：未配置翻译服务', 'err' );
+				toast( ( res.body && res.body.message ) || T('mtNotConfigured'), 'err' );
 				return;
 			}
 
@@ -991,11 +1005,11 @@ function toast( msg, kind ) {
 			}
 			row.querySelector( '.mt-seo-title' ).dispatchEvent( new Event( 'input' ) );
 			row.querySelector( '.mt-seo-desc' ).dispatchEvent( new Event( 'input' ) );
-			toast( '已填入机器翻译，检查后点保存', 'ok' );
+			toast( T('mtFilled'), 'ok' );
 		} ).catch( function () {
 			btn.disabled = false;
-			btn.textContent = '机器翻译';
-			toast( '翻译失败', 'err' );
+			btn.textContent = T('machineTranslate');
+			toast( T('mtFailed'), 'err' );
 		} );
 	}
 
@@ -1028,9 +1042,9 @@ function toast( msg, kind ) {
 		} ).then( function ( r ) {
 			return r.json();
 		} ).then( function () {
-			toast( 'SEO 已保存', 'ok' );
+			toast( T('seoSaved'), 'ok' );
 		} ).catch( function ( e ) {
-			toast( '保存失败：' + e.message, 'err' );
+			toast( Ts('saveFailed', e.message), 'err' );
 		} );
 	}
 
@@ -1060,7 +1074,7 @@ function toast( msg, kind ) {
 			ta.spellcheck = false;
 			ta.dataset.lang = lg.code;
 			ta.value = ( entry.tr && entry.tr[ lg.code ] ) || '';
-			ta.placeholder = '输入 ' + lg.name + ' 译文…';
+			ta.placeholder = Ts('inputPh', lg.name);
 
 			wrap.appendChild( label );
 			wrap.appendChild( ta );
@@ -1153,7 +1167,7 @@ function toast( msg, kind ) {
 			var srcEl  = textHostFrom( el ) || el;
 			var srcTxt = ( srcEl.getAttribute && srcEl.getAttribute( 'data-mt-src' ) ) || norm( srcEl.textContent ) || '';
 			if ( ! srcTxt ) {
-				toast( 'Here is no translatable text', 'err' );
+				toast( T('noTranslatable'), 'err' );
 				return;
 			}
 			entry = { s: srcTxt, t: '', tr: {}, c: ( entry && entry.c ) || 'fragment' };
@@ -1254,7 +1268,7 @@ function toast( msg, kind ) {
 		var src = document.getElementById( 'mt-source' );
 		src.textContent = b.s;
 		src.classList.remove( 'is-html' );
-		document.getElementById( 'mt-ctx' ).textContent = '整段 · ' + ( DATA.langName || DATA.lang );
+		document.getElementById( 'mt-ctx' ).textContent = Ts('fullSegment', DATA.langName || DATA.lang );
 
 		var box = document.getElementById( 'mt-fields' );
 		box.innerHTML = '';
@@ -1264,14 +1278,14 @@ function toast( msg, kind ) {
 
 		var label = document.createElement( 'label' );
 		label.className = 'mt-field-lang';
-		label.textContent = b.rich ? '译文（保留 <strong> 等格式标签）' : '译文';
+		label.textContent = b.rich ? T('fullLabel') : T('translation');
 
 		var ta = document.createElement( 'textarea' );
 		ta.id = 'mt-block-ta';
 		ta.rows = b.rich ? 6 : 4;
 		ta.spellcheck = false;
 		ta.value = b.t || b.cur || '';
-		ta.placeholder = b.rich ? '整段译文，格式标签原样保留' : '整段译文';
+		ta.placeholder = b.rich ? T('fullPhRich') : T('fullPh');
 
 		wrap.appendChild( label );
 		wrap.appendChild( ta );
@@ -1283,7 +1297,7 @@ function toast( msg, kind ) {
 		var mt = document.createElement( 'button' );
 		mt.type = 'button';
 		mt.className = 'mt-btn';
-		mt.textContent = '机翻整段';
+		mt.textContent = T('mtFull');
 		if ( ! DATA.autoTranslate ) {
 			mt.disabled = true;
 		}
@@ -1294,7 +1308,7 @@ function toast( msg, kind ) {
 		var only = document.createElement( 'button' );
 		only.type = 'button';
 		only.className = 'mt-btn mt-btn-ghost';
-		only.textContent = '只改这一句';
+		only.textContent = T('onlyThis');
 		only.addEventListener( 'click', function () {
 			src.classList.remove( 'is-html' );
 			openFragmentPanel( el, null, entry );
@@ -1308,7 +1322,7 @@ function toast( msg, kind ) {
 			var toggle = document.createElement( 'button' );
 			toggle.type = 'button';
 			toggle.className = 'mt-btn mt-btn-ghost';
-			toggle.textContent = '源码';
+			toggle.textContent = T('sourceCode');
 			toggle.addEventListener( 'click', function () {
 				var on = src.classList.toggle( 'is-html' );
 				src.textContent = on ? b.h : b.s;
@@ -1327,7 +1341,7 @@ function toast( msg, kind ) {
 
 	function blockAuto( b, ta, btn ) {
 		btn.disabled = true;
-		btn.textContent = '翻译中…';
+		btn.textContent = T('translating');
 
 		fetch( DATA.restUrl + 'block-translate', {
 			method: 'POST',
@@ -1343,13 +1357,13 @@ function toast( msg, kind ) {
 			} );
 		} ).then( function ( res ) {
 			ta.value = res.html || '';
-			btn.textContent = '机翻整段';
+			btn.textContent = T('mtFull');
 			btn.disabled = false;
-			toast( res.tagWarn ? '已翻译，但标签数量有变化，请检查' : '已翻译，检查后点保存', res.tagWarn ? 'err' : 'ok' );
+			toast( res.tagWarn ? T('mtDoneCheck') : T('mtDone'), res.tagWarn ? 'err' : 'ok' );
 		} ).catch( function ( e ) {
-			btn.textContent = '机翻整段';
+			btn.textContent = T('mtFull');
 			btn.disabled = false;
-			toast( '机翻失败：' + e.message, 'err' );
+			toast( Ts('mtFailedPrefix', e.message), 'err' );
 		} );
 	}
 
@@ -1390,13 +1404,13 @@ function toast( msg, kind ) {
 				}
 			}
 
-			toast( empty ? '已清空译文，已恢复原文' : '已保存，页面已更新', 'ok' );
+			toast( empty ? T('cleared') : T('savedUpdated'), 'ok' );
 			closePanel();
 			unmark();
 			collect();
 			updateStat();
 		} ).catch( function ( e ) {
-			toast( '保存失败：' + e.message, 'err' );
+			toast( Ts('saveFailed', e.message), 'err' );
 		} );
 	}
 
@@ -1422,7 +1436,7 @@ function toast( msg, kind ) {
 		var btn = document.createElement( 'button' );
 		btn.type = 'button';
 		btn.className = 'mt-btn mt-expand';
-		btn.textContent = '扩展为整段 ▸';
+		btn.textContent = T('expandFull');
 		btn.addEventListener( 'click', function ( e ) {
 			e.preventDefault();
 			e.stopPropagation();
@@ -1514,7 +1528,7 @@ function toast( msg, kind ) {
 		}
 		var entry = state.current.entry;
 		if ( ! entry || ! String( entry.s || '' ).trim() ) {
-			toast( 'Source text is empty — nothing to save', 'err' );
+			toast( T('emptySource'), 'err' );
 			return;
 		}
 		var values = {};
@@ -1570,10 +1584,10 @@ function toast( msg, kind ) {
 			var n = Object.keys( entry.tr ).filter( function ( k ) {
 				return !! entry.tr[ k ];
 			} ).length;
-			toast( '已保存（' + n + ' 种语言）', 'ok' );
+			toast( Ts('savedLangs', n), 'ok' );
 			closePanel();
 		} ).catch( function ( e ) {
-			toast( '保存失败：' + e.message, 'err' );
+			toast( Ts('saveFailed', e.message), 'err' );
 		} );
 	}
 
@@ -1589,8 +1603,8 @@ function toast( msg, kind ) {
 			return ! currentValue( e );
 		} ).length;
 		el.textContent = missing
-			? '本页 ' + total + ' 条 · ' + missing + ' 条待译'
-			: '本页 ' + total + ' 条 · 全部已译';
+			? Ts('pageStat', total, missing)
+			: Ts('pageStatAll', total);
 		el.classList.toggle( 'is-warn', missing > 0 );
 	}
 
@@ -1704,7 +1718,7 @@ function toast( msg, kind ) {
 			}
 			var textHost = textHostFrom( host );
 			if ( ! textHost ) {
-				toast( 'Here is no translatable text', 'err' );
+				toast( T('noTranslatable'), 'err' );
 				return;
 			}
 			host = textHost;
@@ -1766,7 +1780,7 @@ function toast( msg, kind ) {
 			pencilEl.id = 'mt-pencil';
 			pencilEl.setAttribute( 'role', 'button' );
 			pencilEl.setAttribute( 'tabindex', '0' );
-			pencilEl.setAttribute( 'aria-label', 'Edit translation' );
+			pencilEl.setAttribute( 'aria-label', T('editTranslation') );
 			pencilEl.textContent = '\u270E';
 			pencilEl.addEventListener( 'click', function ( e ) {
 				e.preventDefault();
@@ -1937,10 +1951,11 @@ function toast( msg, kind ) {
 		}
 
 		function targetAtPoint( x, y, fallback ) {
-			// Pointer over our own chrome: never look through it at the page
-			// underneath, otherwise panel labels get a pencil.
+			// Pointer over our own chrome or the WordPress toolbar: never look
+			// through it at the page underneath, otherwise those labels get a
+			// pencil.
 			var topEl = document.elementFromPoint( x, y );
-			if ( topEl && isOurUI( topEl ) ) {
+			if ( topEl && ( isOurUI( topEl ) || ( topEl.closest && topEl.closest( '#wpadminbar' ) ) ) ) {
 				return null;
 			}
 
@@ -1988,6 +2003,10 @@ function toast( msg, kind ) {
 				if ( n.id && 0 === n.id.indexOf( 'mt-' ) ) {
 					return true;
 				}
+				// The admin toolbar is WordPress chrome, not translatable copy.
+				if ( 'wpadminbar' === n.id ) {
+					return true;
+				}
 				if ( n.classList && ( n.classList.contains( 'mt-toast' ) || n.classList.contains( 'mt-switch' ) ) ) {
 					return true;
 				}
@@ -2002,6 +2021,9 @@ function toast( msg, kind ) {
 
 		function pickInside( box, x, y, textOnly ) {
 			if ( ! box || ! box.querySelectorAll ) {
+				return null;
+			}
+			if ( box.closest && box.closest( '#wpadminbar' ) ) {
 				return null;
 			}
 			var cands = box.querySelectorAll( 'h1,h2,h3,h4,h5,h6,p,span,strong,em,b,i,li,td,figcaption,dt,dd,div' );
@@ -2167,7 +2189,7 @@ function toast( msg, kind ) {
 					openPanel( t, null, entry );
 				}
 			} catch ( err ) {
-				toast( 'Could not open the editor for this element', 'err' );
+				toast( T('cantOpen'), 'err' );
 			}
 			hidePencil();
 		}
@@ -2285,7 +2307,7 @@ function toast( msg, kind ) {
 				scanBtn.classList.toggle( 'is-on', state.scan );
 				unmark();
 				collect();
-				toast( state.scan ? '扫描模式：点击任意文字即可翻译' : '已退出扫描模式', 'ok' );
+				toast( state.scan ? T('scanOn') : T('scanOff'), 'ok' );
 			} );
 		}
 
@@ -2296,7 +2318,7 @@ function toast( msg, kind ) {
 					return ! currentValue( e );
 				} );
 				if ( ! pending.length ) {
-					toast( '本页没有待译字符串', 'ok' );
+					toast( T('noPending'), 'ok' );
 					return;
 				}
 				autoBtn.disabled = true;
@@ -2333,15 +2355,15 @@ function toast( msg, kind ) {
 							return;
 						}
 						progressBar(
-							'机翻完成：新增 ' + done + ' 条 · 部分内容需刷新后才会全部显示',
-							'刷新页面',
+							Ts('batchDone', done),
+							T('refreshPage'),
 							function () { location.reload(); }
 						);
 						autoBtn.disabled = false;
 						return;
 					}
 
-					progressBar( '正在机翻… 已完成 ' + done + ' / ' + totalPending + ' 条' );
+					progressBar( Ts('batchProgress', done, totalPending) );
 
 					fetch( DATA.restUrl + 'auto-translate', {
 						method: 'POST',
@@ -2370,8 +2392,8 @@ function toast( msg, kind ) {
 						if ( ! n ) {
 							patchDom();
 							progressBar(
-								'机翻结束：服务商没有返回内容（0 / ' + totalPending + ' 条）· 请检查 Auto translation 里的服务商与密钥',
-								'关闭',
+								Ts('batchEmpty', totalPending),
+								T('close'),
 								progressDone
 							);
 							autoBtn.disabled = false;
@@ -2380,7 +2402,7 @@ function toast( msg, kind ) {
 						done += n;
 						step();
 					} ).catch( function ( err ) {
-						progressBar( '机翻失败：' + err.message, '关闭', progressDone );
+						progressBar( Ts('mtFailedPrefix', err.message), T('close'), progressDone );
 						autoBtn.disabled = false;
 					} );
 				}
@@ -2416,6 +2438,98 @@ function toast( msg, kind ) {
 		}, false );
 	}
 
+
+	/* ---------------------------------------------------------------- drag */
+
+	var DRAG_KEY = 'mlountr_panel_pos';
+
+	function panelPosKey( panel ) {
+		return DRAG_KEY + ':' + ( panel.id || 'panel' );
+	}
+
+	function restorePanelPos( panel ) {
+		try {
+			var p = JSON.parse( localStorage.getItem( panelPosKey( panel ) ) || 'null' );
+			if ( ! p || ! p.l || ! p.t ) {
+				return;
+			}
+			panel.style.left = p.l;
+			panel.style.top = p.t;
+			panel.style.right = 'auto';
+			panel.style.bottom = 'auto';
+		} catch ( e ) {}
+	}
+
+	function resetPanelPos( panel ) {
+		panel.style.left = '';
+		panel.style.top = '';
+		panel.style.right = '';
+		panel.style.bottom = '';
+		try { localStorage.removeItem( panelPosKey( panel ) ); } catch ( e ) {}
+	}
+
+	function makeDraggable( panel ) {
+		var head = panel.querySelector( '.mt-panel-head' );
+		if ( ! head || head.__mtDrag ) {
+			return;
+		}
+		head.__mtDrag = true;
+		restorePanelPos( panel );
+
+		head.addEventListener( 'pointerdown', function ( e ) {
+			if ( e.button !== undefined && e.button !== 0 ) {
+				return;
+			}
+			if ( e.target.closest && e.target.closest( '.mt-x,button,a,input,textarea,select' ) ) {
+				return;
+			}
+			var r = panel.getBoundingClientRect();
+			panel.style.left = r.left + 'px';
+			panel.style.top = r.top + 'px';
+			panel.style.right = 'auto';
+			panel.style.bottom = 'auto';
+
+			var dx = e.clientX - r.left;
+			var dy = e.clientY - r.top;
+			document.body.classList.add( 'mt-dragging' );
+
+			function onMove( ev ) {
+				var w = panel.offsetWidth || 400;
+				var x = Math.max( 4, Math.min( window.innerWidth - Math.min( w, window.innerWidth - 8 ) - 4, ev.clientX - dx ) );
+				var y = Math.max( 4, Math.min( window.innerHeight - 44, ev.clientY - dy ) );
+				panel.style.left = x + 'px';
+				panel.style.top = y + 'px';
+			}
+
+			function onUp() {
+				document.removeEventListener( 'pointermove', onMove );
+				document.removeEventListener( 'pointerup', onUp );
+				document.removeEventListener( 'pointercancel', onUp );
+				document.body.classList.remove( 'mt-dragging' );
+				try {
+					localStorage.setItem( panelPosKey( panel ), JSON.stringify( { l: panel.style.left, t: panel.style.top } ) );
+				} catch ( err ) {}
+			}
+
+			document.addEventListener( 'pointermove', onMove );
+			document.addEventListener( 'pointerup', onUp );
+			document.addEventListener( 'pointercancel', onUp );
+			e.preventDefault();
+		} );
+
+		// Double-click the title bar to snap back to the default corner.
+		head.addEventListener( 'dblclick', function ( e ) {
+			if ( e.target.closest && e.target.closest( '.mt-x' ) ) {
+				return;
+			}
+			resetPanelPos( panel );
+		} );
+	}
+
+	function initDraggable() {
+		[].forEach.call( document.querySelectorAll( '#mt-panel, #mt-imgpanel, #mt-seopanel' ), makeDraggable );
+	}
+
 function boot() {
 		if ( state.started ) {
 			return;
@@ -2445,6 +2559,7 @@ function boot() {
 		document.body.classList.add( 'mt-editing' );
 		buildMaps();
 		bindEvents();
+		initDraggable();
 		collect();
 
 		setTimeout( function () {

@@ -1272,7 +1272,7 @@ class MLOUNTR_REST {
 					continue;
 				}
 				if ( empty( $body['data']['translations'] ) || ! is_array( $body['data']['translations'] ) ) {
-					self::$last_error = 'Google: 响应里没有 translations';
+					self::$last_error = __( 'Google: no translations in the response', 'mloun-translate' );
 					continue;
 				}
 				foreach ( $body['data']['translations'] as $i => $row ) {
@@ -1389,7 +1389,7 @@ class MLOUNTR_REST {
 
 		$key = trim( (string) MLOUNTR_Languages::get( $conf['key'] ) );
 		if ( '' === $key ) {
-			self::$last_error = $conf['label'] . ': 未填写 API Key';
+			self::$last_error = sprintf( /* translators: %s: provider name */ __( '%s: API key is missing', 'mloun-translate' ), $conf['label'] );
 			return array();
 		}
 
@@ -1452,13 +1452,13 @@ class MLOUNTR_REST {
 
 			$content = isset( $data['choices'][0]['message']['content'] ) ? (string) $data['choices'][0]['message']['content'] : '';
 			if ( '' === trim( $content ) ) {
-				self::$last_error = $conf['label'] . ': 空响应';
+				self::$last_error = sprintf( /* translators: %s: provider name */ __( '%s: empty response', 'mloun-translate' ), $conf['label'] );
 				continue;
 			}
 
 			$parsed = self::parse_json_array( $content );
 			if ( ! $parsed ) {
-				self::$last_error = $conf['label'] . ': 返回内容不是 JSON 数组';
+				self::$last_error = sprintf( /* translators: %s: provider name */ __( '%s: the response is not a JSON array', 'mloun-translate' ), $conf['label'] );
 				continue;
 			}
 

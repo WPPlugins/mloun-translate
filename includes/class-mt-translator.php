@@ -83,6 +83,80 @@ class MLOUNTR_Translator {
 	public static $suppress = false;
 
 	/**
+	 * Return the source string while the admin bar renders.
+	 *
+	 * @param string $translation Translated text.
+	 * @param string $text        Source text.
+	 * @param string $domain      Text domain.
+	 * @return string
+	 */
+	public static function adminbar_source( $translation, $text, $domain ) {
+		return 'mloun-translate' === $domain ? $translation : $text;
+	}
+
+	/**
+	 * Attach or detach the “return source strings” filters.
+	 *
+	 * @param bool $add Whether to add or remove them.
+	 * @return void
+	 */
+	private static function adminbar_source_filters( $add ) {
+		$fn = $add ? 'add_filter' : 'remove_filter';
+		$fn( 'gettext', array( __CLASS__, 'adminbar_source' ), PHP_INT_MAX, 3 );
+		$fn( 'gettext_with_context', array( __CLASS__, 'adminbar_source_context' ), PHP_INT_MAX, 4 );
+		$fn( 'ngettext', array( __CLASS__, 'adminbar_source_plural' ), PHP_INT_MAX, 5 );
+		$fn( 'ngettext_with_context', array( __CLASS__, 'adminbar_source_plural_context' ), PHP_INT_MAX, 6 );
+	}
+
+	/**
+	 * Same, for contextual strings.
+	 *
+	 * @param string $translation Translated text.
+	 * @param string $text        Source text.
+	 * @param string $context     Context.
+	 * @param string $domain      Text domain.
+	 * @return string
+	 */
+	public static function adminbar_source_context( $translation, $text, $context, $domain ) {
+		return 'mloun-translate' === $domain ? $translation : $text;
+	}
+
+	/**
+	 * Same, for plural strings.
+	 *
+	 * @param string $translation Translated text.
+	 * @param string $single      Singular source.
+	 * @param string $plural      Plural source.
+	 * @param int    $number      Number.
+	 * @param string $domain      Text domain.
+	 * @return string
+	 */
+	public static function adminbar_source_plural( $translation, $single, $plural, $number, $domain ) {
+		if ( 'mloun-translate' === $domain ) {
+			return $translation;
+		}
+		return 1 === (int) $number ? $single : $plural;
+	}
+
+	/**
+	 * Same, for contextual plural strings.
+	 *
+	 * @param string $translation Translated text.
+	 * @param string $single      Singular source.
+	 * @param string $plural      Plural source.
+	 * @param int    $number      Number.
+	 * @param string $context     Context.
+	 * @param string $domain      Text domain.
+	 * @return string
+	 */
+	public static function adminbar_source_plural_context( $translation, $single, $plural, $number, $context, $domain ) {
+		if ( 'mloun-translate' === $domain ) {
+			return $translation;
+		}
+		return 1 === (int) $number ? $single : $plural;
+	}
+
+	/**
 	 * Woodmart theme options cache.
 	 *
 	 * @var array|null
@@ -147,12 +221,16 @@ class MLOUNTR_Translator {
 			'admin_bar_menu',
 			function () {
 				self::$suppress = true;
+				// Node titles are translated while the menu is built, not when
+				// it renders: neutralise translations for the whole window.
+				self::adminbar_source_filters( true );
 			},
 			0
 		);
 		add_action(
 			'admin_bar_menu',
 			function () {
+				self::adminbar_source_filters( false );
 				self::$suppress = false;
 			},
 			9999
@@ -161,6 +239,9 @@ class MLOUNTR_Translator {
 			'wp_before_admin_bar_render',
 			function () {
 				self::$suppress = true;
+				// The toolbar is WordPress chrome, never site copy: strings
+				// rendered late must come from the source as well.
+				self::adminbar_source_filters( true );
 				echo '<!--MTADS-->';
 			},
 			0
@@ -168,6 +249,7 @@ class MLOUNTR_Translator {
 		add_action(
 			'wp_after_admin_bar_render',
 			function () {
+				self::adminbar_source_filters( false );
 				self::$suppress = false;
 				echo '<!--MTADE-->';
 			},

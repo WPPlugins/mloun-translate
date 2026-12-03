@@ -74,6 +74,46 @@ class MLOUNTR_Editor {
 	}
 
 	/**
+	 * Load the plugin's own text domain in the editing user's profile language.
+	 *
+	 * WP keeps one Translations object per text domain (not per locale), so
+	 * switch_to_locale() alone never re-translates a plugin domain on the
+	 * front-end. Reload ours explicitly: wordpress.org language pack first,
+	 * bundled file as fallback.
+	 *
+	 * @return bool Whether the domain was reloaded.
+	 */
+	private static function load_user_locale_domain() {
+		// Raw profile language. determine_locale() is filtered by this plugin
+		// to the *page* language on translated URLs, and get_user_locale()
+		// falls back to the site locale — neither reflects the profile.
+		$locale = (string) get_user_meta( get_current_user_id(), 'locale', true );
+		if ( '' === $locale ) {
+			$locale = (string) get_option( 'WPLANG' );
+		}
+		if ( '' === $locale ) {
+			$locale = 'en_US';
+		}
+
+		$mo = WP_LANG_DIR . '/plugins/mloun-translate-' . $locale . '.mo';
+		if ( ! file_exists( $mo ) ) {
+			$mo = MLOUNTR_DIR . 'languages/mloun-translate-' . $locale . '.mo';
+		}
+
+		unload_textdomain( 'mloun-translate' );
+		if ( file_exists( $mo ) ) {
+			load_textdomain( 'mloun-translate', $mo );
+		} else {
+			// Mark the domain loaded-but-empty so just-in-time loading cannot
+			// pull the page-language translation back in.
+			global $l10n;
+			$l10n['mloun-translate'] = new NOOP_Translations();
+		}
+
+		return true;
+	}
+
+	/**
 	 * Admin bar entry.
 	 *
 	 * @param WP_Admin_Bar $bar Bar.
@@ -82,6 +122,7 @@ class MLOUNTR_Editor {
 		if ( ! self::can_edit() || is_admin() ) {
 			return;
 		}
+		self::load_user_locale_domain();
 		$targets = MLOUNTR_Languages::targets();
 		if ( ! $targets ) {
 			return;
@@ -146,12 +187,90 @@ class MLOUNTR_Editor {
 	}
 
 	/**
+	 * Editor UI strings, translated into the editing user's profile language.
+	 *
+	 * The front-end normally uses the site locale; the editor must follow the
+	 * user profile instead, so footer() wraps everything in switch_to_locale().
+	 *
+	 * @return array<string,string>
+	 */
+	private static function i18n_strings() {
+		return array(
+			'setDone'          => __( '✓ Set', 'mloun-translate' ),
+			'setTodo'          => __( 'Not set', 'mloun-translate' ),
+			'chooseImage'      => __( 'Choose image', 'mloun-translate' ),
+			'restoreImage'     => __( 'Restore original', 'mloun-translate' ),
+			'imageUpdated'     => __( 'Image updated', 'mloun-translate' ),
+			/* translators: %s: error message */
+			'saveFailed'       => __( 'Save failed: %s', 'mloun-translate' ),
+			'loading'          => __( 'Loading…', 'mloun-translate' ),
+			'noImages'         => __( 'No images found', 'mloun-translate' ),
+			'loadFailed'       => __( 'Load failed — please refresh the page', 'mloun-translate' ),
+			'uploading'        => __( 'Uploading…', 'mloun-translate' ),
+			'uploadFailed'     => __( 'Upload failed', 'mloun-translate' ),
+			/* translators: %s: language code */
+			'sourceLang'       => __( 'Source language (%s)', 'mloun-translate' ),
+			'seoTitle'         => __( 'Title', 'mloun-translate' ),
+			'seoDesc'          => __( 'Description', 'mloun-translate' ),
+			'machineTranslate' => __( 'Auto translate', 'mloun-translate' ),
+			'translating'      => __( 'Translating…', 'mloun-translate' ),
+			'mtNotConfigured'  => __( 'Machine translation failed: no provider configured', 'mloun-translate' ),
+			'mtFilled'         => __( 'Machine translation filled in — review it, then save', 'mloun-translate' ),
+			'mtFailed'         => __( 'Machine translation failed', 'mloun-translate' ),
+			'seoSaved'         => __( 'SEO saved', 'mloun-translate' ),
+			/* translators: %s: language name */
+			'inputPh'          => __( 'Enter %s translation…', 'mloun-translate' ),
+			/* translators: %s: language name */
+			'fullSegment'      => __( 'Full segment · %s', 'mloun-translate' ),
+			'fullLabel'        => __( 'Translation (keep formatting tags such as <strong>)', 'mloun-translate' ),
+			'translation'      => __( 'Translation', 'mloun-translate' ),
+			'fullPhRich'       => __( 'Full-segment translation — keep the tags as they are', 'mloun-translate' ),
+			'fullPh'           => __( 'Full-segment translation', 'mloun-translate' ),
+			'mtFull'           => __( 'Translate whole segment', 'mloun-translate' ),
+			'onlyThis'         => __( 'Edit only this string', 'mloun-translate' ),
+			'sourceCode'       => __( 'Source code', 'mloun-translate' ),
+			'mtDoneCheck'      => __( 'Translated — the tag count changed, please check', 'mloun-translate' ),
+			'mtDone'           => __( 'Translated — review it, then save', 'mloun-translate' ),
+			/* translators: %s: error message */
+			'mtFailedPrefix'   => __( 'Machine translation failed: %s', 'mloun-translate' ),
+			'cleared'          => __( 'Translation cleared — original restored', 'mloun-translate' ),
+			'savedUpdated'     => __( 'Saved — page updated', 'mloun-translate' ),
+			'expandFull'       => __( 'Expand to full segment ▸', 'mloun-translate' ),
+			/* translators: %d: number of languages */
+			'savedLangs'       => __( 'Saved (%d languages)', 'mloun-translate' ),
+			/* translators: %1$d: total strings, %2$d: untranslated strings */
+			'pageStat'         => __( '%1$d strings · %2$d to translate', 'mloun-translate' ),
+			/* translators: %1$d: total strings */
+			'pageStatAll'      => __( '%1$d strings · all translated', 'mloun-translate' ),
+			'scanOn'           => __( 'Scan mode: click any text to translate it', 'mloun-translate' ),
+			'scanOff'          => __( 'Scan mode off', 'mloun-translate' ),
+			'noPending'        => __( 'Nothing left to translate on this page', 'mloun-translate' ),
+			/* translators: %d: number of new translations */
+			'batchDone'        => __( 'Machine translation finished: %d new · refresh to see everything', 'mloun-translate' ),
+			'refreshPage'      => __( 'Refresh page', 'mloun-translate' ),
+			/* translators: %1$d: done count, %2$d: total count */
+			'batchProgress'    => __( 'Translating… %1$d / %2$d done', 'mloun-translate' ),
+			/* translators: %d: total pending strings */
+			'batchEmpty'       => __( 'Machine translation finished: the provider returned nothing (0 / %d) — check the provider and API key under Auto translation', 'mloun-translate' ),
+			'close'            => __( 'Close', 'mloun-translate' ),
+			'noTranslatable'   => __( 'There is no translatable text here', 'mloun-translate' ),
+			'editTranslation'  => __( 'Edit translation', 'mloun-translate' ),
+			'cantOpen'         => __( 'Could not open the editor for this element', 'mloun-translate' ),
+			'emptySource'      => __( 'Source text is empty — nothing to save', 'mloun-translate' ),
+		);
+	}
+
+	/**
 	 * Print payload and UI shell.
 	 */
 	public static function footer() {
 		if ( ! self::$active ) {
 			return;
 		}
+
+		// The editor UI follows the editing user's profile language, not the
+		// site locale (the front-end would otherwise always use the site one).
+		self::load_user_locale_domain();
 
 		$seen    = MLOUNTR_Translator::seen();
 		$targets = MLOUNTR_Languages::targets();
@@ -205,6 +324,7 @@ class MLOUNTR_Editor {
 			'images'    => true,
 			'mediaTitle' => __( 'Choose image', 'mloun-translate' ),
 			'mediaBtn'  => __( 'Use this image', 'mloun-translate' ),
+			'i18n'      => self::i18n_strings(),
 		);
 		?>
 		<!--MTEDS-->
@@ -255,28 +375,28 @@ class MLOUNTR_Editor {
 					</div>
 				<div id="mt-img-sec"><div id="mt-img-fields"></div></div>
 				<span role="button" tabindex="0" class="mt-x" id="mt-img-x">&times;</span>
-				<p class="mt-img-hint">选择图片后立即保存，只影响当前编辑的语言；退出编辑回到前台即可看到。</p>
+				<p class="mt-img-hint"><?php esc_html_e( 'Choosing an image saves it immediately and only affects the language being edited; exit the editor to see it on the front-end.', 'mloun-translate' ); ?></p>
 			</div>
 			<div class="mt-panel mt-seopanel" id="mt-seopanel" hidden>
 				<div class="mt-panel-head">
-					<span class="mt-panel-title">SEO 标题 / 描述</span>
+					<span class="mt-panel-title"><?php esc_html_e( 'SEO title / description', 'mloun-translate' ); ?></span>
 					<span class="mt-panel-ctx" id="mt-seo-ctx"></span>
 					<span role="button" tabindex="0" class="mt-x" id="mt-seo-x">&times;</span>
-				</div>
-				<p class="mt-seo-hint">每种语言单独设置 <code>&lt;title&gt;</code> 与 meta description。留空则该语言自动使用翻译后的页面标题；默认语言保持网站原有设置。</p>
-				<div id="mt-seo-fields"></div>
-				<div class="mt-panel-foot">
-					<span class="mt-hint">建议：标题 ≤ 60 字符，描述 ≤ 160 字符</span>
-					<button type="button" class="mt-btn mt-btn-primary" id="mt-seo-save">保存</button>
+					</div>
+					<p class="mt-seo-hint"><?php echo wp_kses_post( __( 'Set <code>&lt;title&gt;</code> and meta description per language. Leave it empty to use the translated page title automatically; the default language keeps the site settings.', 'mloun-translate' ) ); ?></p>
+					<div id="mt-seo-fields"></div>
+					<div class="mt-panel-foot">
+					<span class="mt-hint"><?php esc_html_e( 'Recommended: title ≤ 60 characters, description ≤ 160 characters', 'mloun-translate' ); ?></span>
+					<button type="button" class="mt-btn mt-btn-primary" id="mt-seo-save"><?php esc_html_e( 'Save', 'mloun-translate' ); ?></button>
 				</div>
 			</div>
 			<div class="mt-toast" id="mt-toast" hidden></div>
 
 			<div class="mt-picker" id="mt-picker" hidden>
 				<div class="mt-picker-head">
-					<input type="search" id="mt-picker-search" placeholder="搜索图片…" autocomplete="off" />
-					<label class="mt-picker-upload">上传<input type="file" id="mt-picker-file" accept="image/*" hidden /></label>
-					<button type="button" class="mt-picker-x" id="mt-picker-x" aria-label="关闭">&times;</span>
+					<input type="search" id="mt-picker-search" placeholder="<?php echo esc_attr__( 'Search images…', 'mloun-translate' ); ?>" autocomplete="off" />
+					<label class="mt-picker-upload"><?php esc_html_e( 'Upload', 'mloun-translate' ); ?><input type="file" id="mt-picker-file" accept="image/*" hidden /></label>
+					<button type="button" class="mt-picker-x" id="mt-picker-x" aria-label="<?php echo esc_attr__( 'Close', 'mloun-translate' ); ?>">&times;</span>
 				</div>
 				<div class="mt-picker-grid" id="mt-picker-grid"></div>
 			</div>

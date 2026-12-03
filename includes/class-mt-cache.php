@@ -575,6 +575,9 @@ class MLOUNTR_Cache {
 		if ( MLOUNTR_Languages::get( 'mo_prefer_official' ) ) {
 			return $mofile;
 		}
+		if ( class_exists( 'MLOUNTR_Translator' ) && MLOUNTR_Translator::$suppress ) {
+			return $mofile;
+		}
 		$lang = self::uri_lang();
 		if ( '' === $lang ) {
 			return $mofile;
@@ -595,6 +598,11 @@ class MLOUNTR_Cache {
 	 */
 	public static function override_load( $override, $domain, $mofile ) {
 		if ( $override || MLOUNTR_Languages::get( 'mo_prefer_official' ) ) {
+			return $override;
+		}
+		// WordPress chrome (admin bar) renders in the site language: never
+		// swap a pack in while that region is being generated.
+		if ( class_exists( 'MLOUNTR_Translator' ) && MLOUNTR_Translator::$suppress ) {
 			return $override;
 		}
 		$lang = self::uri_lang();

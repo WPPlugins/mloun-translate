@@ -3,7 +3,7 @@
  * Plugin Name:       Mloun Translate
  * Plugin URI:        https://wordpress.org/plugins/mloun-translate/
  * Description:       Add extra languages without duplicating content — translations live in a dictionary and render at runtime, with a front-end visual editor.
- * Version:           0.99.162
+ * Version:           0.99.168
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Mloun
@@ -18,7 +18,7 @@
 defined( 'ABSPATH' ) || exit;
 
 define( 'MLOUNTR_DB_VERSION', '4' );
-define( 'MLOUNTR_VERSION', '0.99.162' );
+define( 'MLOUNTR_VERSION', '0.99.168' );
 define( 'MLOUNTR_FILE', __FILE__ );
 define( 'MLOUNTR_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MLOUNTR_URL', plugin_dir_url( __FILE__ ) );
@@ -186,7 +186,32 @@ if ( class_exists( 'MLOUNTR_Cache' ) ) {
 	MLOUNTR_Cache::init(); // early
 }
 
+/**
+ * Load the bundled own-domain translation when the site has no language pack.
+ *
+ * load_plugin_textdomain() is discouraged for wordpress.org plugins (WordPress
+ * loads hosted language packs on its own), so the bundled file is opened by
+ * path instead: official pack first, bundled fallback second.
+ *
+ * @return void
+ */
+function mlountr_load_bundled_translations() {
+	$locale = function_exists( 'get_user_locale' ) ? get_user_locale() : get_locale();
+	if ( ! $locale ) {
+		return;
+	}
+	if ( file_exists( WP_LANG_DIR . '/plugins/mloun-translate-' . $locale . '.mo' ) ) {
+		return; // wordpress.org pack: leave it to WordPress.
+	}
+	$bundled = MLOUNTR_DIR . 'languages/mloun-translate-' . $locale . '.mo';
+	if ( ! file_exists( $bundled ) || is_textdomain_loaded( 'mloun-translate' ) ) {
+		return;
+	}
+	load_textdomain( 'mloun-translate', $bundled );
+}
+
 function mlountr_bootstrap() {
+	add_action( 'admin_init', 'mlountr_load_bundled_translations', 1 );
 	MLOUNTR_Router::init();
 	MLOUNTR_Router::detect();
 	MLOUNTR_Translator::init();

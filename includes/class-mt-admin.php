@@ -779,7 +779,7 @@ class MLOUNTR_Admin {
 
 									function finish( msg ) {
 										txt.textContent = msg;
-										btn.textContent = '完成';
+										btn.textContent = '<?php echo esc_js( __( 'Done', 'mloun-translate' ) ); ?>';
 										setTimeout( function () { window.location.reload(); }, 1500 );
 									}
 
@@ -801,16 +801,16 @@ class MLOUNTR_Admin {
 											var pct = total ? Math.min( 100, Math.round( offset / total * 100 ) ) : 0;
 											bar.style.width = pct + '%';
 											txt.textContent = offset.toLocaleString() + ' / ' + total.toLocaleString() +
-												'  ·  写入 ' + imported.toLocaleString() +
-												( skipped ? '  ·  跳过 ' + skipped.toLocaleString() : '' ) + '  (' + pct + '%)';
+												'<?php echo esc_js( __( ' · written ', 'mloun-translate' ) ); ?>' + imported.toLocaleString() +
+												( skipped ? '<?php echo esc_js( __( ' · skipped ', 'mloun-translate' ) ); ?>' + skipped.toLocaleString() : '' ) + '  (' + pct + '%)';
 											if ( res.processed < 200 ) {
-												finish( '导入完成：写入 ' + imported.toLocaleString() + ' 条' +
-													( skipped ? '，跳过 ' + skipped.toLocaleString() + ' 条' : '' ) + ' · 刷新中…' );
+												finish( '<?php echo esc_js( __( 'Import finished: ', 'mloun-translate' ) ); ?>' + imported.toLocaleString() + '<?php echo esc_js( __( ' written', 'mloun-translate' ) ); ?>' +
+													( skipped ? '<?php echo esc_js( __( ', ', 'mloun-translate' ) ); ?>' + skipped.toLocaleString() + '<?php echo esc_js( __( ' skipped', 'mloun-translate' ) ); ?>' : '' ) + '<?php echo esc_js( __( ' · reloading…', 'mloun-translate' ) ); ?>' );
 												return;
 											}
 											setTimeout( step, 30 );
 										} ).catch( function ( e ) {
-											txt.textContent = '导入失败：' + e.message;
+											txt.textContent = '<?php echo esc_js( __( 'Import failed: ', 'mloun-translate' ) ); ?>' + e.message;
 											btn.disabled = false;
 										} );
 									}
@@ -1670,14 +1670,14 @@ class MLOUNTR_Admin {
 		$op = isset( $_POST['op'] ) ? sanitize_key( wp_unslash( $_POST['op'] ) ) : '';
 		if ( 'purge_default' === $op ) {
 			$n = MLOUNTR_Store::delete_lang( MLOUNTR_Languages::default_code() );
-			update_option( 'mlountr_dict_notice', sprintf( '已清理默认语言行 %d 条', (int) $n ), false );
+			update_option( 'mlountr_dict_notice', sprintf( /* translators: %d: number of rows */ __( 'Removed %d default-language rows', 'mloun-translate' ), (int) $n ), false );
 		} elseif ( 'clear' === $op ) {
 			$n = MLOUNTR_Cache::clear();
-			update_option( 'mlountr_dict_notice', sprintf( '已清理 %d 个缓存文件', (int) $n ), false );
+			update_option( 'mlountr_dict_notice', sprintf( /* translators: %d: number of files */ __( 'Cleared %d cache files', 'mloun-translate' ), (int) $n ), false );
 		} elseif ( 'admin_only' === $op ) {
 			$groups = isset( $_POST['groups'] ) ? array_map( 'sanitize_text_field', (array) wp_unslash( $_POST['groups'] ) ) : array();
 			MLOUNTR_Cache::set_admin_only( $groups );
-			update_option( 'mlountr_dict_notice', '已保存「仅后台」标记', false );
+			update_option( 'mlountr_dict_notice', __( '“Admin only” flags saved', 'mloun-translate' ), false );
 		} elseif ( 'export_mo' === $op ) {
 			$lang = isset( $_POST['lang'] ) ? sanitize_key( wp_unslash( $_POST['lang'] ) ) : '';
 			$res  = MLOUNTR_Cache::export_mo( $lang );
@@ -1686,7 +1686,7 @@ class MLOUNTR_Admin {
 				$sum += (int) $r['entries'];
 			}
 			update_option( 'mlountr_mo_result', array( 'ts' => time(), 'lang' => $lang, 'files' => $res ), false );
-			update_option( 'mlountr_dict_notice', sprintf( '已导出 %d 个 .mo 文件，共 %d 条（%s）', count( $res ), $sum, 'wp-content/uploads/mloun-translate/mo/' ), false );
+			update_option( 'mlountr_dict_notice', sprintf( /* translators: %1$d: file count, %2$d: string count, %3$s: folder */ __( 'Exported %1$d .mo files with %2$d strings (%3$s)', 'mloun-translate' ), count( $res ), $sum, 'wp-content/uploads/mloun-translate/mo/' ), false );
 		} elseif ( 'tp_import' === $op ) {
 			$table = isset( $_POST['tp_table'] ) ? sanitize_text_field( wp_unslash( $_POST['tp_table'] ) ) : '';
 			$lang  = '';
@@ -1700,9 +1700,9 @@ class MLOUNTR_Admin {
 			}
 			if ( $lang ) {
 				list( $mt_n, $mt_s ) = self::tp_import( $table, $lang, $v2 );
-				update_option( 'mlountr_dict_notice', sprintf( '历史翻译导入完成（%s）：写入 %d 条，跳过 %d 条', $lang, (int) $mt_n, (int) $mt_s ), false );
+				update_option( 'mlountr_dict_notice', sprintf( /* translators: %1$s: language, %2$d: written, %3$d: skipped */ __( 'Legacy import finished (%1$s): %2$d written, %3$d skipped', 'mloun-translate' ), $lang, (int) $mt_n, (int) $mt_s ), false );
 			} else {
-				update_option( 'mlountr_dict_notice', '未找到对应的历史翻译数据表', false );
+				update_option( 'mlountr_dict_notice', __( 'No matching legacy translation table found', 'mloun-translate' ), false );
 			}
 		} else {
 			$total = 0;
@@ -1712,7 +1712,7 @@ class MLOUNTR_Admin {
 				}
 				$total += MLOUNTR_Cache::build( $lang );
 			}
-			update_option( 'mlountr_dict_notice', sprintf( '已重建，共 %d 条译文', (int) $total ), false );
+			update_option( 'mlountr_dict_notice', sprintf( /* translators: %d: number of translations */ __( 'Rebuilt — %d translations in total', 'mloun-translate' ), (int) $total ), false );
 		}
 
 		wp_safe_redirect( admin_url( 'admin.php?page=mloun-translate-settings&tab=tools' ) );

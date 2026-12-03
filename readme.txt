@@ -4,7 +4,7 @@ Tags: translation, multilingual, localization, language switcher, i18n
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.99.162
+Stable tag: 0.99.168
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -61,10 +61,13 @@ Nothing is lost. Manual editing remains available, and previously machine-transl
 
 == Screenshots ==
 
-1. Content translation list with the front-end visual editor.
-2. Interface translation: theme and plugin strings grouped by text domain.
-3. Language switcher settings with live preview.
+1. Content translation: manage every string on the site in one list.
+2. Front-end visual editor: hover to show the pencil and edit any string inline.
+3. Language switcher on the front-end, in the header and menus.
 4. Tools: scanning, language packs (.mo) and dictionary maintenance.
+5. Interface translation: theme and plugin strings grouped by text domain.
+6. Language switcher settings with live preview.
+7. Auto translation provider settings (DeepL, Google, DeepSeek) with daily quota.
 
 == External services ==
 
