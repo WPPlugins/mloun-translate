@@ -276,6 +276,17 @@ class MLOUNTR_REST {
 				'permission_callback' => $auth,
 			)
 		);
+
+		// Administrators only: the front-end page triggers it, never a visitor.
+		register_rest_route(
+			self::NS,
+			'/auto-page',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'auto_page' ),
+				'permission_callback' => array( __CLASS__, 'can_auto_page' ),
+			)
+		);
 	}
 
 	/**
@@ -701,6 +712,95 @@ class MLOUNTR_REST {
 				MLOUNTR_Store::put( $lang, $source, $translated, 'content', 1 );
 			}
 			MLOUNTR_Store::flush( $lang );
+		}
+
+		return rest_ensure_response(
+			array(
+				'ok'  => true,
+				'map' => $map,
+			)
+		);
+	}
+
+	/**
+	 * Permission callback: administrators only, and only when the feature is on.
+	 *
+	 * @return bool
+	 */
+	public static function can_auto_page() {
+		return current_user_can( 'manage_options' ) && ! empty( MLOUNTR_Languages::get( 'auto_on_visit' ) );
+	}
+
+	/**
+	 * POST /auto-page — machine-translate the still-untranslated strings of one page.
+	 *
+	 * Called by the front end for administrators when "Translate pages on visit"
+	 * is enabled. Bounded per request, skips strings that already exist, and
+	 * holds a short lock per string so two tabs cannot pay twice.
+	 *
+	 * @param WP_REST_Request $req Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public static function auto_page( WP_REST_Request $req ) {
+		$lang = sanitize_text_field( (string) $req->get_param( 'lang' ) );
+
+		if ( ! self::valid_lang( $lang ) ) {
+			return new WP_Error( 'mlountr_bad_lang', __( 'Unknown language.', 'mloun-translate' ), array( 'status' => 400 ) );
+		}
+		if ( MLOUNTR_Languages::is_default( $lang ) ) {
+			return new WP_Error( 'mlountr_bad_lang', __( 'The default language is the source — nothing to translate.', 'mloun-translate' ), array( 'status' => 400 ) );
+		}
+		if ( ! MLOUNTR_Languages::get( 'auto_provider' ) ) {
+			return new WP_Error( 'mlountr_no_provider', __( 'No translation provider selected yet.', 'mloun-translate' ), array( 'status' => 400 ) );
+		}
+
+		$texts = $req->get_param( 'texts' );
+		if ( ! is_array( $texts ) || ! $texts ) {
+			return rest_ensure_response( array( 'ok' => true, 'map' => array() ) );
+		}
+		$texts = array_slice( array_values( array_unique( array_map( 'strval', $texts ) ) ), 0, MLOUNTR_Auto::BATCH );
+
+		$dict = MLOUNTR_Store::map( $lang );
+		$todo = array();
+		foreach ( $texts as $text ) {
+			$text = trim( $text );
+			if ( ! MLOUNTR_Auto::translatable( $text, $lang ) ) {
+				continue;
+			}
+			$hash = MLOUNTR_Store::hash( $text );
+			if ( ! empty( $dict[ $hash ] ) ) {
+				continue; // Another request already stored it.
+			}
+			$lock = 'mlountr_auto_' . md5( $lang . '|' . $text );
+			if ( get_transient( $lock ) ) {
+				continue; // Being translated right now.
+			}
+			set_transient( $lock, 1, 120 );
+			$todo[] = $text;
+		}
+
+		if ( ! $todo ) {
+			return rest_ensure_response( array( 'ok' => true, 'map' => array(), 'skipped' => true ) );
+		}
+
+		$map = self::provider_translate( $todo, $lang );
+
+		foreach ( $todo as $text ) {
+			delete_transient( 'mlountr_auto_' . md5( $lang . '|' . $text ) );
+		}
+
+		if ( ! is_array( $map ) || ! $map ) {
+			return new WP_Error( 'mlountr_no_provider', __( 'No translation provider configured or provider failed.', 'mloun-translate' ), array( 'status' => 400 ) );
+		}
+
+		foreach ( $map as $source => $translated ) {
+			MLOUNTR_Store::put( $lang, $source, $translated, 'content', 1 );
+		}
+		MLOUNTR_Store::flush( $lang );
+
+		if ( class_exists( 'MLOUNTR_Cache' ) ) {
+			MLOUNTR_Cache::mark_dirty( $lang );
+			MLOUNTR_Cache::flush_dirty( true );
 		}
 
 		return rest_ensure_response(

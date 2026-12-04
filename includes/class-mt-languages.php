@@ -169,6 +169,7 @@ class MLOUNTR_Languages {
 			'switcher_style' => 'dropdown',
 			'edit_mode'     => 'pencil',
 			'translate_numbers' => 0,
+			'auto_on_visit' => 0,
 			'switcher_theme' => 'dark',
 			'switcher_flags' => 1,
 			'switcher_flag_pos' => 'before',

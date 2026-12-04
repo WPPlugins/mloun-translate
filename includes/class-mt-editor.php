@@ -83,7 +83,7 @@ class MLOUNTR_Editor {
 	 *
 	 * @return bool Whether the domain was reloaded.
 	 */
-	private static function load_user_locale_domain() {
+	public static function load_user_locale_domain() {
 		// Raw profile language. determine_locale() is filtered by this plugin
 		// to the *page* language on translated URLs, and get_user_locale()
 		// falls back to the site locale — neither reflects the profile.

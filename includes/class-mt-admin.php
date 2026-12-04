@@ -1251,6 +1251,14 @@ class MLOUNTR_Admin {
 								</td>
 							</tr>
 							<tr>
+								<th scope="row"><?php esc_html_e( 'Translate pages on visit', 'mloun-translate' ); ?></th>
+								<td>
+									<label><input type="checkbox" name="auto_on_visit" value="1" <?php checked( ! empty( $s['auto_on_visit'] ) ); ?> />
+										<?php esc_html_e( 'When an administrator opens a translated page, translate the strings still missing on it.', 'mloun-translate' ); ?></label>
+									<p class="description"><?php esc_html_e( 'Administrators only — visitors never trigger it, so the provider bill stays under control. The page renders immediately with the existing translations, the missing ones are sent in small batches (30 per request, 90 per page view) and the page reloads once when they are stored.', 'mloun-translate' ); ?></p>
+								</td>
+							</tr>
+							<tr>
 								<th scope="row"><?php esc_html_e( 'Connection test', 'mloun-translate' ); ?></th>
 								<td>
 									<button type="button" class="button" id="mt-test-provider"><?php esc_html_e( 'Test connection', 'mloun-translate' ); ?></button>
@@ -1905,6 +1913,7 @@ class MLOUNTR_Admin {
 				'deepseek_key'   => isset( $post['deepseek_key'] ) ? trim( sanitize_text_field( $post['deepseek_key'] ) ) : '',
 				'deepseek_model' => isset( $post['deepseek_model'] ) ? trim( sanitize_text_field( $post['deepseek_model'] ) ) : 'deepseek-chat',
 				'daily_char_limit' => isset( $post['daily_char_limit'] ) ? max( 0, (int) $post['daily_char_limit'] ) : 200000,
+				'auto_on_visit'    => empty( $post['auto_on_visit'] ) ? 0 : 1,
 			);
 		}
 

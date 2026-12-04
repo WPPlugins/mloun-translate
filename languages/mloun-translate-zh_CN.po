@@ -281,6 +281,9 @@ msgstr "未找到对应的历史翻译数据表"
 msgid "Rebuilt — %d translations in total"
 msgstr "已重建，共 %d 条译文"
 
+msgid "Translating this page…"
+msgstr "正在翻译本页…"
+
 msgid "Select at least one language first"
 msgstr "请先勾选语言"
 
