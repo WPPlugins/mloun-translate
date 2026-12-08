@@ -185,7 +185,18 @@ class MLOUNTR_Store {
 		if ( false === $ok ) {
 			return false;
 		}
-		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE hash = %s AND lang = %s", $hash, $lang ) );
+		$id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE hash = %s AND lang = %s", $hash, $lang ) );
+		/**
+		 * Fires after one translation was stored.
+		 *
+		 * @param string $lang       Language code.
+		 * @param string $source     Source text.
+		 * @param string $translated Translated text.
+		 * @param string $context    Context bucket.
+		 * @param int    $id         Row id.
+		 */
+		do_action( 'mlountr_after_save', $lang, $source, $translated, $context, $id );
+		return $id;
 	}
 
 	/**

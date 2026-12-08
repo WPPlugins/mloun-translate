@@ -180,6 +180,15 @@ class MLOUNTR_Router {
 				if ( '/' === $rest ) {
 					$rest = '/';
 				}
+				/**
+				 * Filters the incoming path of a language URL.
+				 *
+				 * PRO maps translated slugs back to the canonical path here.
+				 *
+				 * @param string $rest Path without the language prefix.
+				 * @param string $code Language code.
+				 */
+				$rest = (string) apply_filters( 'mlountr_resolve_slug', $rest, $code );
 				$_SERVER['REQUEST_URI'] = preg_replace( '/[^A-Za-z0-9\-._~!$&\'()*+,;=:@\/?%\[\]#]/', '', $base . $rest . $query );
 				return;
 			}
@@ -229,6 +238,8 @@ class MLOUNTR_Router {
 			if ( '' === $rest || '/' === $rest ) {
 				$rest = '/';
 			}
+			/** This filter is documented in includes/class-mt-router.php */
+			$rest = (string) apply_filters( 'mlountr_resolve_slug', $rest, self::$lang );
 			$_SERVER['REQUEST_URI'] = preg_replace( '/[^A-Za-z0-9\-._~!$&\'()*+,;=:@\/?%\[\]#]/', '', $base . $rest . $query );
 		}
 
@@ -374,6 +385,17 @@ class MLOUNTR_Router {
 		if ( '' === $rel ) {
 			$rel = '/';
 		}
+
+		/**
+		 * Filters the path used for a language URL.
+		 *
+		 * PRO uses it to serve translated slugs (/zh/product/大西洋鲑鱼/).
+		 *
+		 * @param string $rel     Relative path, leading slash.
+		 * @param string $lang    Target language code.
+		 * @param string $current Language of the current request.
+		 */
+		$rel = (string) apply_filters( 'mlountr_slug_map', $rel, $lang, $current );
 
 		if ( MLOUNTR_Languages::is_default( $lang ) ) {
 			return $home_base . $rel . $query;

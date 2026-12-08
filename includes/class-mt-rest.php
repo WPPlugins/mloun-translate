@@ -712,6 +712,13 @@ class MLOUNTR_REST {
 				MLOUNTR_Store::put( $lang, $source, $translated, 'content', 1 );
 			}
 			MLOUNTR_Store::flush( $lang );
+			/**
+			 * Fires after one machine-translation batch was stored.
+			 *
+			 * @param string $lang  Language code.
+			 * @param int    $count Strings stored.
+			 */
+			do_action( 'mlountr_after_batch', $lang, count( $map ) );
 		}
 
 		return rest_ensure_response(
@@ -802,6 +809,9 @@ class MLOUNTR_REST {
 			MLOUNTR_Cache::mark_dirty( $lang );
 			MLOUNTR_Cache::flush_dirty( true );
 		}
+
+		/** This action is documented in includes/class-mt-rest.php */
+		do_action( 'mlountr_after_batch', $lang, count( $map ) );
 
 		return rest_ensure_response(
 			array(
@@ -1464,7 +1474,17 @@ class MLOUNTR_REST {
 			),
 		);
 
-		if ( ! isset( $conf[ $which ] ) ) {
+		/**
+		 * Filters the OpenAI-compatible provider table.
+		 *
+		 * PRO registers its AI providers here (OpenAI, Claude, Qwen, GLM …)
+		 * without touching this file. The free build ships DeepSeek only.
+		 *
+		 * @param array $conf Provider configs keyed by provider code.
+		 */
+		$conf = (array) apply_filters( 'mlountr_compat_providers', $conf );
+
+		if ( ! isset( $conf[ $which ] ) || ! is_array( $conf[ $which ] ) ) {
 			return array();
 		}
 
@@ -1504,6 +1524,15 @@ class MLOUNTR_REST {
 		$system = 'You are a professional website translator. Translate every string into ' . $target . '. '
 			. 'Preserve HTML tags, placeholders (%s, %d, {0}, %%1%%), URLs, numbers, brand names and punctuation exactly. '
 			. 'Never merge or split items. Reply with ONLY a JSON array of translated strings, same length and order as the input, no markdown, no explanations.';
+		/**
+		 * Filters the system prompt of chat-style providers.
+		 *
+		 * PRO appends glossary terms and tone rules here.
+		 *
+		 * @param string $system System prompt.
+		 * @param string $lang   Target language code.
+		 */
+		$system = (string) apply_filters( 'mlountr_translation_prompt', $system, $lang );
 
 		$map = array();
 

@@ -211,6 +211,14 @@ class MLOUNTR_Translator {
 			'template_redirect',
 			function () {
 				self::$rendering = true;
+				/**
+				 * Fires once a translated page starts rendering.
+				 *
+				 * PRO uses this to inject per-language OG/schema tags.
+				 *
+				 * @param string $lang Current language code.
+				 */
+				do_action( 'mlountr_before_render', MLOUNTR_Router::current() );
 			},
 			1
 		);
@@ -327,7 +335,8 @@ class MLOUNTR_Translator {
 
 	private static function active() {
 		if ( null === self::$active ) {
-			self::$active = mlountr_is_translating();
+			/** This filter is documented in includes/class-mt-translator.php */
+			self::$active = (bool) apply_filters( 'mlountr_should_translate', mlountr_is_translating(), 'render' );
 		}
 		return self::$active;
 	}
@@ -351,7 +360,7 @@ class MLOUNTR_Translator {
 
 		if ( ! self::$groups ) {
 			// No compiled files yet — fall back to the legacy single file or the DB.
-			self::$dict = MLOUNTR_Store::map( MLOUNTR_Router::current() );
+			self::$dict = self::filter_dictionary( MLOUNTR_Store::map( MLOUNTR_Router::current() ) );
 			self::rebuild_reverse();
 			self::$all_loaded = true;
 			return self::$dict;
@@ -392,6 +401,11 @@ class MLOUNTR_Translator {
 		if ( ! is_array( $rows ) || ! $rows ) {
 			return;
 		}
+		// PRO may drop entries (e.g. translations awaiting review) per batch.
+		if ( has_filter( 'mlountr_dictionary' ) ) {
+			/** This filter is documented in includes/class-mt-translator.php */
+			$rows = (array) apply_filters( 'mlountr_dictionary', $rows, MLOUNTR_Router::current() );
+		}
 		foreach ( $rows as $hash => $value ) {
 			self::$dict[ $hash ] = $value;
 			if ( '' !== (string) $value ) {
@@ -413,6 +427,26 @@ class MLOUNTR_Translator {
 		foreach ( array_keys( (array) MLOUNTR_Cache::manifest( MLOUNTR_Router::current() )['groups'] ?? array() ) as $g ) {
 			self::load_group( $g );
 		}
+	}
+
+	/**
+	 * Run one dictionary batch through the PRO filter.
+	 *
+	 * @param array $dict Hash → translated (one group, or the full map).
+	 * @return array
+	 */
+	private static function filter_dictionary( $dict ) {
+		if ( ! is_array( $dict ) || ! has_filter( 'mlountr_dictionary' ) ) {
+			return $dict;
+		}
+		/**
+		 * Filters the whole dictionary before rendering.
+		 *
+		 * @param array  $dict hash → translated.
+		 * @param string $lang Current language code.
+		 */
+		$filtered = apply_filters( 'mlountr_dictionary', $dict, MLOUNTR_Router::current() );
+		return is_array( $filtered ) ? $filtered : $dict;
 	}
 
 	/**
@@ -601,6 +635,17 @@ class MLOUNTR_Translator {
 		$result = self::translate_raw( $text, $context );
 		if ( count( self::$memo ) < 20000 ) {
 			self::$memo[ $text ] = $result;
+		}
+		// PRO listens here to patch translated nodes in place (no reload).
+		if ( $result !== $text && has_action( 'mlountr_text_rendered' ) ) {
+			/**
+			 * Fires when a translated string is rendered.
+			 *
+			 * @param string $source     Source text.
+			 * @param string $translated Translated text.
+			 * @param string $lang       Current language code.
+			 */
+			do_action( 'mlountr_text_rendered', $text, $result, MLOUNTR_Router::current() );
 		}
 		return $result;
 	}

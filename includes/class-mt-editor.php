@@ -70,7 +70,15 @@ class MLOUNTR_Editor {
 	 * @return bool
 	 */
 	public static function can_edit() {
-		return current_user_can( 'edit_posts' );
+		/**
+		 * Capability required to open the front-end editor.
+		 *
+		 * PRO swaps this for its translator role.
+		 *
+		 * @param string $capability Capability name.
+		 */
+		$capability = (string) apply_filters( 'mlountr_editor_capability', 'edit_posts' );
+		return current_user_can( $capability );
 	}
 
 	/**
